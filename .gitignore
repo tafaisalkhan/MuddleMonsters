@@ -1,0 +1,11 @@
+.godot/
+*.import
+assets/
+*.json
+*.keystore
+*.jks
+*.key
+*.p12
+AGENT_HANDOFF.md
+export_presets.cfg
+android/
