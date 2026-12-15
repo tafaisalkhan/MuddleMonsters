@@ -197,6 +197,8 @@ static func show_shop(parent: Control, on_bought: Callable) -> void:
 
 
 static func show_rate(parent: Control) -> void:
+	if bool(GameManager.progress.get("rated", false)):
+		return
 	var dim := _make_overlay(parent)
 	var panel := _make_panel(dim, Vector2(540, 420))
 	var col := VBoxContainer.new()
@@ -224,6 +226,8 @@ static func show_rate(parent: Control) -> void:
 
 
 static func show_coffee(parent: Control) -> void:
+	if bool(GameManager.progress.get("coffee_claimed", false)):
+		return
 	var dim := _make_overlay(parent)
 	var panel := _make_panel(dim, Vector2(540, 380))
 	var col := VBoxContainer.new()
@@ -308,3 +312,33 @@ static func show_pause(parent: Control, on_resume: Callable, on_restart: Callabl
 		dim.queue_free()
 		on_main_menu.call()
 	))
+
+
+static func show_update_available(parent: Control, new_version: String = "1.1.0", store_url: String = "https://play.google.com/store/apps") -> void:
+	var dim := _make_overlay(parent)
+	var panel := _make_panel(dim, Vector2(540, 380))
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 18)
+	panel.add_child(col)
+
+	col.add_child(_styled_label("Update Available!", 40))
+	col.add_child(_styled_label("Version %s is ready with\nnew levels & improvements!" % new_version, 24))
+	col.add_child(_styled_btn("Update Now", Color("4ca626"), func() -> void:
+		OS.shell_open(store_url)
+		dim.queue_free()
+	))
+	col.add_child(_styled_btn("Later", Color("b87333"), func() -> void: dim.queue_free()))
+
+
+static func show_no_ads_today(parent: Control) -> void:
+	var dim := _make_overlay(parent)
+	var panel := _make_panel(dim, Vector2(540, 340))
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 18)
+	panel.add_child(col)
+
+	col.add_child(_styled_label("No Ads Today!", 42, Color("4ca626")))
+	col.add_child(_styled_label("Enjoy uninterrupted play!", 26))
+	col.add_child(_styled_btn("Enjoy!", Color("4ca626"), func() -> void: dim.queue_free()))

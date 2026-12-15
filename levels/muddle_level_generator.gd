@@ -22,11 +22,12 @@ static func generate_level(level_num: int) -> Dictionary:
 		pool[i] = pool[j]
 		pool[j] = tmp
 
+	var empty_branches := 2 if level_num <= 3 else 1
+	var total_branches := maxi(color_count + empty_branches, 6 if level_num <= 5 else (8 if level_num <= 10 else 10))
 	var branches: Array[Array] = []
 	for b in range(color_count):
 		branches.append(pool.slice(b * group_size, (b + 1) * group_size))
-	# Always include 2 empty branches so every generated level is solvable.
-	while branches.size() < 6:
+	while branches.size() < total_branches:
 		branches.append([])
 
 	var obstacles := []

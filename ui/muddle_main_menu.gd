@@ -61,7 +61,22 @@ func _ready() -> void:
 	root.add_child(util_row)
 	util_row.add_child(_make_btn("Rate ★", Vector2(180, 72), Color("b87333"), 26, func() -> void: Popups.show_rate(self)))
 	util_row.add_child(_make_btn("Share", Vector2(180, 72), Color("b87333"), 26, func() -> void: Popups.show_share(self)))
-	util_row.add_child(_make_btn("Coffee ☕", Vector2(180, 72), Color("b87333"), 26, func() -> void: Popups.show_coffee(self)))
+	if bool(GameManager.progress.get("coffee_claimed", false)):
+		var coffee_tex := load("res://assets/muddle_monsters/menus/coffee.png") as Texture2D
+		if coffee_tex != null:
+			var c_icon := TextureRect.new()
+			c_icon.texture = coffee_tex
+			c_icon.custom_minimum_size = Vector2(56, 56)
+			c_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			c_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			util_row.add_child(c_icon)
+		else:
+			util_row.add_child(_make_label("☕", 40))
+	else:
+		util_row.add_child(_make_btn("Coffee ☕", Vector2(180, 72), Color("b87333"), 26, func() -> void: Popups.show_coffee(self)))
+
+	if AdManager.check_daily_login_no_ads() and not bool(GameManager.progress.get("remove_ads", false)):
+		Popups.show_no_ads_today(self)
 
 
 func _make_label(text: String, font_size: int) -> Label:

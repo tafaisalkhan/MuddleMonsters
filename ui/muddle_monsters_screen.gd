@@ -25,6 +25,10 @@ var _hint_count := 1
 var _extra_count := 1
 var _group_size := 4
 var _broken_branches: Dictionary = {}
+var _ice_thaw := 2
+var _cage_unlocked := false
+var _hidden_revealed := false
+var _snooze_woke := false
 var _progress: Dictionary = {}
 
 const MONSTERS := ["classic_red", "fluffy_silkie", "polish_crested", "giant_brahma", "tiny_bantam"]
@@ -90,6 +94,10 @@ func _start_level() -> void:
 	_moves = 0
 	_extra_unlocked = false
 	_broken_branches.clear()
+	_ice_thaw = 2
+	_cage_unlocked = false
+	_hidden_revealed = false
+	_snooze_woke = false
 	_history.clear()
 	var cfg := LevelGen.generate_level(_level)
 	_group_size = int(cfg.get("group_size", 4))
@@ -167,11 +175,13 @@ func _refresh_ui() -> void:
 		if _branch_tex != null:
 			var b_spr := Sprite2D.new()
 			b_spr.texture = _branch_tex
-			b_spr.position = Vector2(290.0 if (i % 2 == 1) else 190.0, 122.0)
+			var target_w := 430.0 if _group_size <= 4 else (520.0 if _group_size == 5 else 620.0)
+			var bx := (480.0 - (target_w * 0.5 - 50.0)) if (i % 2 == 1) else (target_w * 0.5 - 50.0)
+			b_spr.position = Vector2(bx, 122.0)
 			var tw := float(_branch_tex.get_width())
 			var th := float(_branch_tex.get_height())
 			if tw > 0.0 and th > 0.0:
-				b_spr.scale = Vector2(620.0 / tw, 170.0 / th)
+				b_spr.scale = Vector2(target_w / tw, 170.0 / th)
 			b_spr.flip_h = (i % 2 == 1)
 			b_spr.modulate = Color(0.95, 1.0, 0.92)
 			branch_slot.add_child(b_spr)
@@ -235,13 +245,25 @@ func _refresh_ui() -> void:
 				spr.play("side_idle" if use_side else "idle")
 				spr.frame = randi() % 4
 				body.add_child(spr)
-				if i < 6 and slot == list.size() - 1 and _level >= 3:
-					var demo_badges := ["❄️", "🔒", "🔑", "?", "🪙", "🌈"]
-					var b_lbl := Label.new()
-					b_lbl.text = demo_badges[i % demo_badges.size()]
-					b_lbl.position = Vector2(-14, -64)
-					b_lbl.add_theme_font_size_override("font_size", 32)
-					body.add_child(b_lbl)
+				if i == 0 and slot == 0:
+					if slot == list.size() - 1:
+						_hidden_revealed = true
+					elif not _hidden_revealed:
+						spr.modulate = Color(0.15, 0.15, 0.2, 1.0)
+						var h_lbl := Label.new()
+						h_lbl.text = "?"
+						h_lbl.position = Vector2(-14, -68)
+						h_lbl.add_theme_font_size_override("font_size", 44)
+						body.add_child(h_lbl)
+				elif i == 1 and slot == 0:
+					if slot == list.size() - 1:
+						_snooze_woke = true
+					elif not _snooze_woke:
+						var z_lbl := Label.new()
+						z_lbl.text = "💤"
+						z_lbl.position = Vector2(-18, -68)
+						z_lbl.add_theme_font_size_override("font_size", 40)
+						body.add_child(z_lbl)
 				branch_slot.add_child(body)
 				get_tree().create_timer(0.25).timeout.connect(func() -> void:
 					if is_instance_valid(body):
@@ -251,7 +273,10 @@ func _refresh_ui() -> void:
 		var tap_btn := Button.new()
 		tap_btn.flat = true
 		tap_btn.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		tap_btn.offset_top = -36.0
+		tap_btn.offset_top = -50.0
+		tap_btn.offset_bottom = 24.0
+		tap_btn.offset_left = -24.0
+		tap_btn.offset_right = 24.0
 		tap_btn.pressed.connect(func() -> void: _on_branch_tap(i))
 		branch_slot.add_child(tap_btn)
 
@@ -296,9 +321,23 @@ func _update_selection_highlight() -> void:
 				bodies.append(c)
 		for slot in range(bodies.size()):
 			var body: RigidBody2D = bodies[slot]
+			var is_sel := (i == _selected_branch and slot == bodies.size() - 1)
+			var old_ptr := body.get_node_or_null("SelPointer")
+			if old_ptr != null:
+				old_ptr.queue_free()
 			for child in body.get_children():
 				if child is AnimatedSprite2D:
-					child.modulate = Color(1.3, 1.3, 1.15) if (i == _selected_branch and slot == bodies.size() - 1) else Color(1, 1, 1)
+					child.modulate = Color(1.45, 1.35, 0.75) if is_sel else Color(1, 1, 1)
+			if is_sel:
+				var ptr := Label.new()
+				ptr.name = "SelPointer"
+				ptr.text = "▼"
+				ptr.position = Vector2(-14, -84)
+				ptr.add_theme_font_size_override("font_size", 32)
+				ptr.add_theme_color_override("font_color", Color("ffd028"))
+				ptr.add_theme_color_override("font_outline_color", Color("4a2508"))
+				ptr.add_theme_constant_override("outline_size", 6)
+				body.add_child(ptr)
 
 
 var _is_animating := false
@@ -378,6 +417,11 @@ func _on_branch_tap(idx: int) -> void:
 				fly_spr.queue_free()
 				for _k in range(move_count):
 					dst.append(moving_id)
+				if _ice_thaw > 0:
+					_ice_thaw -= 1
+					if _ice_thaw == 0:
+						MuddleAudio.play_sfx("branch_break")
+						_show_notice("❄️ Ice shattered! Monster freed!")
 				_refresh_ui()
 				_check_branch_match(idx)
 			)
@@ -618,6 +662,7 @@ func _check_branch_match(idx: int) -> void:
 			var matched_idx := idx
 			var slot_node: Control = _branch_grid.get_child(matched_idx)
 			MuddleAudio.play_sfx("fly")
+			MuddleAudio.play_sfx("branch_break")
 			var fly_delay := 0.0
 			for c in slot_node.get_children():
 				if c is RigidBody2D:
@@ -657,6 +702,10 @@ func _check_branch_match(idx: int) -> void:
 				get_tree().create_timer(0.6).timeout.connect(puff.queue_free)
 				_branches[matched_idx] = []
 				_broken_branches[matched_idx] = true
+				if not _cage_unlocked:
+					_cage_unlocked = true
+					MuddleAudio.play_sfx("monster")
+					_show_notice("🔑 Key collected! Cage unlocked!")
 				_refresh_ui()
 				_check_win()
 			)

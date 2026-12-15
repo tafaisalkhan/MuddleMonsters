@@ -26,7 +26,27 @@ func _ready() -> void:
 		if not muted and _bgm_player.stream != null:
 			_bgm_player.play()
 	)
-	_bgm_player.stream = _load_or("res://assets/audio/bgm.ogg", _make_bgm_loop())
+	_play_random_bgm()
+
+
+func _play_random_bgm() -> void:
+	var tracks: Array[AudioStream] = []
+	for p in ["res://assets/audio/bgm.mp3", "res://assets/audio/bgm.ogg", "res://assets/audio/backgroud_music.mp3"]:
+		if ResourceLoader.exists(p):
+			var s := load(p) as AudioStream
+			if s != null:
+				tracks.append(s)
+	for i in range(8):
+		for ext in [".mp3", ".ogg", ".wav"]:
+			var tp := "res://assets/audio/bgm_%d%s" % [i, ext]
+			if ResourceLoader.exists(tp):
+				var s := load(tp) as AudioStream
+				if s != null:
+					tracks.append(s)
+	if tracks.is_empty():
+		_bgm_player.stream = _make_bgm_loop()
+	else:
+		_bgm_player.stream = tracks[randi() % tracks.size()]
 	_bgm_player.volume_db = -14.0
 	_bgm_player.play()
 
